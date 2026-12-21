@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import csv
 import io
+import os
 import time
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -13,8 +14,9 @@ import requests
 
 YAHOO_URL = "https://query1.finance.yahoo.com/v8/finance/chart/{symbol}"
 FRED_URL = "https://fred.stlouisfed.org/graph/fredgraph.csv"
+FRED_API_URL = "https://api.stlouisfed.org/fred/series/observations"
 CBOE_VIX_URL = "https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX_History.csv"
-USER_AGENT = "Mozilla/5.0 (X11; Linux x86_64) market-pulse-bot"
+USER_AGENT = "market-pulse-bot/1.0"
 
 
 @dataclass(frozen=True)
@@ -53,7 +55,7 @@ def _get(url: str, params: dict | None = None) -> requests.Response:
                 return response
             error = f"HTTP {response.status_code}"
         except requests.RequestException as e:
-            error = str(e)
+            error = type(e).__name__  # the message can contain the URL and its key
         time.sleep(2 * 2**attempt)
     raise RuntimeError(f"could not fetch {url}: {error}")
 
@@ -84,12 +86,19 @@ def yahoo(symbol: str, start: str = "2005-01-01") -> Series:
 
 
 def fred(series_id: str) -> Series:
-    text = _get(FRED_URL, {"id": series_id}).text
-    rows = []
-    for row in list(csv.reader(io.StringIO(text)))[1:]:
-        if len(row) == 2 and row[1] not in ("", "."):
-            rows.append((row[0], float(row[1]), float(row[1])))
-    return make_series(rows)
+    """FRED's official API when FRED_API_KEY (free) is set, else its public CSV."""
+    key = os.getenv("FRED_API_KEY")
+    if key:
+        payload = _get(
+            FRED_API_URL, {"series_id": series_id, "api_key": key, "file_type": "json"}
+        ).json()
+        pairs = [(o["date"], o["value"]) for o in payload["observations"]]
+    else:
+        text = _get(FRED_URL, {"id": series_id}).text
+        pairs = [tuple(r) for r in list(csv.reader(io.StringIO(text)))[1:] if len(r) == 2]
+    return make_series(
+        [(day, float(v), float(v)) for day, v in pairs if v not in ("", ".")]
+    )
 
 
 def cboe_vix() -> Series:
@@ -110,12 +119,12 @@ def vix() -> Series:
 
 def ten_year_yield() -> Series:
     """FRED DGS10, extended with Yahoo ^TNX for the days FRED has not published."""
-    base = fred("DGS10")
+    recent = yahoo("^TNX")
     try:
-        recent = yahoo("^TNX")
+        base = fred("DGS10")
     except Exception as e:
-        print(f"^TNX failed ({e}); using FRED only")
-        return base
+        print(f"FRED DGS10 failed ({e}); using ^TNX only")
+        return recent
     new = recent.dates > base.dates[-1]
     return Series(
         np.concatenate([base.dates, recent.dates[new]]),

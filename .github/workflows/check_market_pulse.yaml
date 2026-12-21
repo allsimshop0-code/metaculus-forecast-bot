@@ -25,3 +25,5 @@ jobs:
         run: uv run python -m unittest discover -s tests -t .
       - name: Backtest on real market data
         run: uv run python -m market_pulse.backtest
+        env:
+          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}

@@ -4,7 +4,8 @@
 
 The score is the log score against a uniform forecast over the question range, times
 100. "naive" is a normal distribution with the volatility of the previous three
-years. "gain" is model minus naive. "PIT" counts how often the outcome landed in each
+years (for the VIX it is centred on the last close, not on a maximum, so that gain is
+flattering). "gain" is model minus naive. "PIT" counts how often the outcome landed in each
 fifth of the forecast; equal counts mean honest uncertainty.
 """
 
@@ -31,9 +32,9 @@ from market_pulse.model import (
 HORIZON = 10
 VARIANTS = {
     "default": DEFAULT,
-    "fast vol": Params(half_life=10),
-    "slow vol": Params(half_life=40),
-    "low persistence": Params(vol_persistence=0.6),
+    "fast vol": Params(half_life=15),
+    "slow vol": Params(half_life=60),
+    "low persistence": Params(vol_persistence=0.3),
     "full persistence": Params(vol_persistence=1.0),
 }
 

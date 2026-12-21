@@ -36,3 +36,4 @@ jobs:
         run: uv run python -m market_pulse.bot ${{ inputs.dry_run && '--dry-run' || '' }}
         env:
           METACULUS_TOKEN: ${{ secrets.METACULUS_TOKEN }}
+          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}

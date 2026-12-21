@@ -17,8 +17,8 @@ from market_pulse.data import Series, align
 
 @dataclass(frozen=True)
 class Params:
-    half_life: float = 20.0  # trading days, for the volatility estimate
-    vol_persistence: float = 0.8  # 1 = today's volatility lasts, 0 = long-run average
+    half_life: float = 30.0  # trading days, for the volatility estimate
+    vol_persistence: float = 0.6  # 1 = today's volatility lasts, 0 = long-run average
     vix_bandwidth: float = 0.15  # kernel width, in log VIX
     smoothing: float = 0.2  # kernel width, as a fraction of the sample's spread
     tail_weight: float = 0.05  # share of a 2.5x wider copy mixed in
