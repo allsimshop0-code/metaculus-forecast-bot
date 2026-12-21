@@ -1,0 +1,38 @@
+name: Forecast Market Pulse Challenge
+
+# Only the forecast standing when a question closes is scored. Two-week periods close
+# around 03:00-04:00 UTC on Mondays, so the late Sunday runs matter most.
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Print forecasts without submitting
+        type: boolean
+        default: false
+  schedule:
+    - cron: "47 22 * * 1-5"
+    - cron: "23 14 * * 0"
+    - cron: "11 21 * * 0"
+    - cron: "11 1 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  forecast:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v10.3.0
+        with:
+          version: "0.13.1"
+      - run: uv sync --locked
+      - name: Forecast
+        run: uv run python -m market_pulse.bot ${{ inputs.dry_run && '--dry-run' || '' }}
+        env:
+          METACULUS_TOKEN: ${{ secrets.METACULUS_TOKEN }}
