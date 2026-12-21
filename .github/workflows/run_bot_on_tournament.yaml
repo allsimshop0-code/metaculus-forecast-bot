@@ -3,7 +3,7 @@ name: Forecast on new AI tournament questions
 on:
   workflow_dispatch:
   schedule:
-    - cron: "17 * * * *" # hourly (questions stay open 3h); fits private-repo free Actions minutes
+    - cron: "7,27,47 * * * *" # every 20 min (public repo: unlimited Actions minutes); questions stay open 3h
 
 # Add concurrency group to prevent parallel runs
 concurrency:

@@ -739,7 +739,8 @@ if __name__ == "__main__":
     template_bot = FallTemplateBot2026(
         llms=custom_llms,
         research_reports_per_question=1,
-        predictions_per_research_report=5,
+        # Free Workers AI tier is ~10k neurons/day (~1k per question at 5 samples) -> use 3 samples there.
+        predictions_per_research_report=3 if custom_llms else 5,
         use_research_summary_to_forecast=False,
         publish_reports_to_metaculus=publish_to_metaculus,
         folder_to_save_reports_to=None,
