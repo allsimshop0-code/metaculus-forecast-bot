@@ -1,4 +1,5 @@
 import argparse
+import os
 import asyncio
 import logging
 from datetime import datetime, timezone
@@ -710,7 +711,33 @@ if __name__ == "__main__":
     # Configure the bot. The `llms=` block below is commented out to use
     # whichever default models forecasting-tools picks based on your env vars;
     # uncomment and edit to pin specific models.
+    # Free fallback: Workers AI (gpt-oss-120b) on the owner's Cloudflare account via the
+    # forecast-llm Worker (OpenAI-compatible). Used only when no OpenRouter key is set.
+    cf_llm_key = os.getenv("CF_LLM_KEY")
+    custom_llms = None
+    if cf_llm_key and not os.getenv("OPENROUTER_API_KEY"):
+        cf_base = os.getenv("CF_LLM_BASE", "https://forecast-llm.allsimshop0.workers.dev/v1")
+
+        def _cf_llm(temperature: float) -> GeneralLlm:
+            return GeneralLlm(
+                model="openai/@cf/openai/gpt-oss-120b",
+                api_base=cf_base,
+                api_key=cf_llm_key,
+                temperature=temperature,
+                timeout=180,
+                allowed_tries=3,
+            )
+
+        has_asknews = bool(os.getenv("ASKNEWS_CLIENT_ID") and os.getenv("ASKNEWS_SECRET"))
+        custom_llms = {
+            "default": _cf_llm(0.3),
+            "summarizer": _cf_llm(0.0),
+            "parser": _cf_llm(0.0),
+            "researcher": "asknews/news-summaries" if has_asknews else "no_research",
+        }
+
     template_bot = FallTemplateBot2026(
+        llms=custom_llms,
         research_reports_per_question=1,
         predictions_per_research_report=5,
         use_research_summary_to_forecast=False,
