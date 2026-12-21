@@ -20,7 +20,7 @@ class Family:
     title: re.Pattern
     kind: str  # "spread", "yield", "credit" or "vix"
     symbols: tuple[str, ...]
-    grid: tuple[float, float]  # usual question range, used by the backtest
+    grid: tuple[float, float]  # backtest range; around the last value for levels
 
 
 def _title(text: str) -> re.Pattern:
@@ -29,8 +29,8 @@ def _title(text: str) -> re.Pattern:
 
 FAMILIES = (
     Family("vix_max", _title(r"maximum intraday value of the VIX"), "vix", ("VIX",), (10, 50)),
-    Family("us10y", _title(r"ending value of the UST 10Y Yield"), "yield", ("US10Y",), (3.5, 6)),
-    Family("hy_oas", _title(r"ending value of the ICE BofA US High Yield Option-Adjusted Spread"), "credit", ("HYOAS",), (1.745, 4.755)),
+    Family("us10y", _title(r"ending value of the UST 10Y Yield"), "yield", ("US10Y",), (-1, 1)),
+    Family("hy_oas", _title(r"ending value of the ICE BofA US High Yield Option-Adjusted Spread"), "credit", ("HYOAS",), (-1, 2)),
     Family("nvda_msft", _title(r"Nvidia's stock price returns exceed Microsoft's"), "spread", ("NVDA", "MSFT"), (-15, 15)),
     Family("nvda_aapl", _title(r"Nvidia's stock price returns exceed Apple's"), "spread", ("NVDA", "AAPL"), (-15, 15)),
     Family("nq_es", _title(r"Nasdaq-100 Futures total price returns exceed S&P 500 Futures"), "spread", ("NQ=F", "ES=F"), (-5, 5)),

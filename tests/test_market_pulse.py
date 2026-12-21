@@ -155,6 +155,23 @@ class BotTests(unittest.TestCase):
         self.assertEqual([c.args[0] for c in api.forecast.call_args_list], [1])
         api.comment.assert_called_once()
 
+    def test_missing_key_skips_the_family_without_failing(self):
+        api = mock.Mock()
+        api.exists.side_effect = lambda slug: slug == "market-pulse-26q4"
+        api.open_posts.return_value = [
+            {
+                "id": 7,
+                "title": TITLES["hy_oas"],
+                "group_of_questions": {"questions": [question(1.745, 4.755, 301)]},
+            }
+        ]
+        families.load.cache_clear()
+        with mock.patch.dict("os.environ"):
+            bot.os.environ.pop("FRED_API_KEY", None)
+            now = datetime(2026, 12, 20, 20, tzinfo=timezone.utc)
+            self.assertEqual(bot.run(api, dry_run=False, now=now), 0)
+        api.forecast.assert_not_called()
+
     def test_stale_data_and_wrong_units_are_refused(self):
         family = families.match_family(TITLES["us10y"])
         fresh = {"US10Y": random_series(2, 4.5, 0.01)}

@@ -18,7 +18,7 @@ from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 
 from market_pulse import families
-from market_pulse.data import Series, align
+from market_pulse.data import NotConfigured, Series, align
 from market_pulse.families import FAMILIES, Family
 from market_pulse.model import (
     DEFAULT,
@@ -79,7 +79,6 @@ def evaluate(family: Family, start: str) -> list[str]:
         series = list(align(*series))
         keep = (series[0].close > 0) & (series[1].close > 0)
         series = [Series(s.dates[keep], s.close[keep], s.high[keep]) for s in series]
-    grid = np.linspace(*family.grid, 201)
     first = max(int(np.searchsorted(series[0].dates, np.datetime64(start))), 400)
     days = range(first, len(series[0].dates) - HORIZON, HORIZON)
     scores: dict[str, list[float]] = {name: [] for name in ("naive", *VARIANTS)}
@@ -87,6 +86,9 @@ def evaluate(family: Family, start: str) -> list[str]:
     for i in days:
         past = [Series(s.dates[: i + 1], s.close[: i + 1], s.high[: i + 1]) for s in series]
         value = outcome(family, series, i)
+        # Question ranges for levels move with the market; spreads and VIX do not.
+        shift = past[0].close[-1] if family.kind in ("yield", "credit") else 0
+        grid = np.linspace(*family.grid, 201) + shift
         base = metaculus_cdf(sample_to_cdf(naive(family, past), grid), True, True)
         scores["naive"].append(log_score(base, grid, value))
         for name, params in VARIANTS.items():
@@ -127,6 +129,8 @@ def main() -> None:
             try:
                 for line in job.result():
                     print(f"::notice::{line}")
+            except NotConfigured as e:
+                print(f"::warning::{family.name} not checked: {e}")
             except Exception as e:
                 failed = True
                 print(f"::error::{family.name}: {e}")

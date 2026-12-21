@@ -18,6 +18,7 @@ import numpy as np
 import requests
 
 from market_pulse import families
+from market_pulse.data import NotConfigured
 from market_pulse.families import Family
 from market_pulse.model import metaculus_cdf, sample_to_cdf
 
@@ -182,6 +183,9 @@ def run(api: Metaculus, dry_run: bool, now: datetime) -> int:
                     cdf, summary = build_forecast(family, question, now.date())
                     if not dry_run:
                         api.forecast(question["id"], cdf)
+                except NotConfigured as e:
+                    print(f"::warning::{family.name} skipped: {e}")
+                    break
                 except Exception as e:
                     failures += 1
                     print(f"::error::{family.name} question {question['id']}: {e}")

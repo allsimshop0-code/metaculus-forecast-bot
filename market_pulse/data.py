@@ -1,4 +1,4 @@
-"""Daily market history from free, key-less sources (Yahoo, FRED, CBOE)."""
+"""Daily market history from free sources: Yahoo, CBOE, and FRED (free key)."""
 
 from __future__ import annotations
 
@@ -13,7 +13,6 @@ import numpy as np
 import requests
 
 YAHOO_URL = "https://query1.finance.yahoo.com/v8/finance/chart/{symbol}"
-FRED_URL = "https://fred.stlouisfed.org/graph/fredgraph.csv"
 FRED_API_URL = "https://api.stlouisfed.org/fred/series/observations"
 CBOE_VIX_URL = "https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX_History.csv"
 USER_AGENT = "market-pulse-bot/1.0"
@@ -85,19 +84,24 @@ def yahoo(symbol: str, start: str = "2005-01-01") -> Series:
     return make_series(rows)
 
 
+class NotConfigured(RuntimeError):
+    """A data source needs a key that is not set."""
+
+
 def fred(series_id: str) -> Series:
-    """FRED's official API when FRED_API_KEY (free) is set, else its public CSV."""
+    """FRED's official API. Its key-less CSV download refuses GitHub's runners."""
     key = os.getenv("FRED_API_KEY")
-    if key:
-        payload = _get(
-            FRED_API_URL, {"series_id": series_id, "api_key": key, "file_type": "json"}
-        ).json()
-        pairs = [(o["date"], o["value"]) for o in payload["observations"]]
-    else:
-        text = _get(FRED_URL, {"id": series_id}).text
-        pairs = [tuple(r) for r in list(csv.reader(io.StringIO(text)))[1:] if len(r) == 2]
+    if not key:
+        raise NotConfigured("FRED_API_KEY is not set")
+    payload = _get(
+        FRED_API_URL, {"series_id": series_id, "api_key": key, "file_type": "json"}
+    ).json()
     return make_series(
-        [(day, float(v), float(v)) for day, v in pairs if v not in ("", ".")]
+        [
+            (o["date"], float(o["value"]), float(o["value"]))
+            for o in payload["observations"]
+            if o["value"] not in ("", ".")
+        ]
     )
 
 
