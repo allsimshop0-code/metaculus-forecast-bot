@@ -3,7 +3,7 @@ name: Forecast on new AI tournament questions
 on:
   workflow_dispatch:
   schedule:
-    - cron: "7,27,47 * * * *" # every 20 min, offset off the hour. Make sure to skip already-forecasted questions!
+    - cron: "17 * * * *" # hourly (questions stay open 3h); fits private-repo free Actions minutes
 
 # Add concurrency group to prevent parallel runs
 concurrency:
@@ -16,6 +16,20 @@ jobs:
   forecast_job:
     runs-on: ubuntu-latest # determines the machine that will run the job - keep as is
     steps: # sets up the steps that will be run in order
+      - name: Check keys are configured
+        id: keys
+        run: |
+          if [ -z "$METACULUS_TOKEN" ] || [ -z "$OPENROUTER_API_KEY$OPENAI_API_KEY$ANTHROPIC_API_KEY" ]; then
+            echo "Secrets missing (METACULUS_TOKEN + one LLM key) - skipping run."
+            echo "ok=false" >> $GITHUB_OUTPUT
+          else
+            echo "ok=true" >> $GITHUB_OUTPUT
+          fi
+        env:
+          METACULUS_TOKEN: ${{ secrets.METACULUS_TOKEN }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       # setup repository with all necessary dependencies - keep as is
       - name: Check out repository
         uses: actions/checkout@v4
